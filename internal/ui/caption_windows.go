@@ -10,7 +10,10 @@ import (
 var setWindowAttribute = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 
 func StyleCaption(handle uintptr, background, foreground native.Color) {
-	const captionColor, captionText = 35, 36
+	const captionColor, captionText, cornerPreference = 35, 36, 33
+	const round = 2
+	corners := uint32(round)
+	setWindowAttribute.Call(handle, cornerPreference, uintptr(unsafe.Pointer(&corners)), unsafe.Sizeof(corners))
 	for _, item := range []struct {
 		attribute uintptr
 		color     native.Color

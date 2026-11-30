@@ -3,6 +3,7 @@ package ui
 import native "github.com/egoist/mygo/ui"
 
 const (
+	CardRadius     = 8
 	panelSpacing   = 10
 	controlSpacing = 8
 	detailSpacing  = 4

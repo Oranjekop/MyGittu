@@ -227,11 +227,28 @@ func repositoryRelativePath(repo repository.Info, path string) string {
 
 func (d *Desktop) actionView(c *native.Context, t *native.Theme) {
 	native.Column(c).Fill().Padding(panelSpacing).Background(t.Surface).Children(func() {
+		if d.actionUsesPageCards() {
+			d.actionContent(c, t)
+			return
+		}
 		native.Column(c).Fill().MinHeight(0).Padding(panelSpacing).Gap(controlSpacing).
-			Background(t.Background).Radius(8).Clip().Children(func() {
+			Background(t.Background).Radius(CardRadius).Clip().Children(func() {
 			d.actionContent(c, t)
 		})
 	})
+}
+
+func (d *Desktop) actionUsesPageCards() bool {
+	if d.result != "" || d.advanced.open ||
+		d.isStandaloneFileAction() && (d.tools.conflictOpen || d.repositoryTools.confirmOpen || d.hunksOpen) {
+		return false
+	}
+	switch d.action {
+	case "log", "commit", "diff", "file-diff", "switch", "stash":
+		return d.selected != ""
+	default:
+		return false
+	}
 }
 
 func (d *Desktop) actionContent(c *native.Context, t *native.Theme) {

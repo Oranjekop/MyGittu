@@ -12,6 +12,7 @@ import (
 	native "github.com/egoist/mygo/ui"
 	"mygittu/internal/app"
 	"mygittu/internal/brand"
+	"mygittu/internal/ui"
 )
 
 func TestNothingToPushShowsItsOwnAnimation(t *testing.T) {
@@ -82,9 +83,10 @@ func checkRemoteAnimation(t *testing.T, action string) {
 		t.Fatalf("status is clipped or too close to the edge: %v", label)
 	}
 	var artwork image.Rectangle
-	background := after.RGBAAt(0, 0)
-	for y := 0; y < after.Bounds().Dy(); y++ {
-		for x := 0; x < after.Bounds().Dx(); x++ {
+	background := after.RGBAAt(after.Bounds().Dx()/2, 0)
+	inset := int(ui.CardRadius)
+	for y := inset; y < after.Bounds().Dy()-inset; y++ {
+		for x := inset; x < after.Bounds().Dx()-inset; x++ {
 			if after.RGBAAt(x, y) != background {
 				artwork = artwork.Union(image.Rect(x, y, x+1, y+1))
 			}

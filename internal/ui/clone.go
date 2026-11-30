@@ -54,8 +54,8 @@ func (d *Desktop) cloneView(c *native.Context) {
 		d.cloneProgress(c)
 		return
 	}
-	native.Column(c).FillWidth().MaxWidth(760).AlignSelf(native.Center).Padding(panelSpacing).Gap(panelSpacing).
-		Background(c.Theme().Background).Radius(8).Children(func() { d.cloneForm(c) })
+	native.Column(c).FillWidth().MaxWidth(760).AlignSelf(native.Center).Gap(panelSpacing).
+		Children(func() { d.cloneForm(c) })
 }
 
 func (d *Desktop) cloneDialog(c *native.Context) {
@@ -103,8 +103,7 @@ func (d *Desktop) cloneDialog(c *native.Context) {
 
 func (d *Desktop) cloneProgress(c *native.Context) {
 	t := c.Theme()
-	native.Column(c).Grow(1).FillWidth().Padding(20).Gap(controlSpacing).Center().
-		Background(t.Background).Radius(8).Children(func() {
+	native.Column(c).Grow(1).FillWidth().Padding(20).Gap(controlSpacing).Center().Children(func() {
 		native.Image(c, RemoteRabbitFrame("pull", d.operationFrame)).Size(116, 116)
 		native.Text(c, d.text(cloneOperation)).FontSize(t.FontSize + 4).Bold()
 		if destination := strings.TrimSpace(d.cloneDestination); destination != "" {

@@ -1082,6 +1082,9 @@ func TestShellActionWindowsAt150Percent(t *testing.T) {
 		{"commit", "提交（1）"},
 		{"log", "搜索"},
 		{"diff", "全部暂存"},
+		{"file-diff", "全部暂存"},
+		{"switch", "切换"},
+		{"stash", "储藏变更"},
 		{"clone", "开始克隆"},
 	} {
 		t.Run(tc.action, func(t *testing.T) {
@@ -1090,7 +1093,7 @@ func TestShellActionWindowsAt150Percent(t *testing.T) {
 				d.selected, d.snapshot.Branch = "demo", "main"
 			}
 			switch tc.action {
-			case "commit", "diff":
+			case "commit", "diff", "file-diff":
 				d.changes = []git.FileStatus{
 					{Path: "README.md", Index: git.Modified, Worktree: git.Clean, State: git.Modified},
 					{Path: "internal/ui/action_window.go", Index: git.Clean, Worktree: git.Modified, State: git.Modified},
@@ -1124,7 +1127,7 @@ func TestShellActionWindowsAt150Percent(t *testing.T) {
 				bounds.X < 0 || bounds.Y < 0 || bounds.X+bounds.W > float32(options.MinWidth) || bounds.Y+bounds.H > float32(options.MinHeight) {
 				t.Fatalf("action control %q is not visible: %v", tc.control, bounds)
 			}
-			if _, ok := tt.Find(d.text("nav.branches")); ok {
+			if _, ok := tt.Find(d.text("nav.settings")); ok {
 				t.Fatal("standalone action displayed the workspace navigation")
 			}
 			if tc.action == "clone" {

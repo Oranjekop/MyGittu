@@ -100,7 +100,7 @@ func (d *remoteWindow) view(c *native.Context) {
 			d.captionStyled, d.captionDark = true, t.Dark
 		}
 	}
-	native.Box(c).Fill().Background(t.Background).Children(func() {
+	native.Box(c).Fill().Background(t.Background).Radius(ui.CardRadius).Clip().Children(func() {
 		d.cardContent(c, t)
 		if d.win != nil {
 			bar := c.TitleBar()
