@@ -124,7 +124,7 @@ func (d *Desktop) showHistoryPatch(c *native.Context) {
 				}
 				width, _ := c.Size()
 				native.Column(c).Grow(1).MinWidth(0).FillHeight().Gap(controlSpacing).Children(func() {
-					d.showCodeDiff(c, &d.historyFileDiff, width-historyFileListWidth-sidebarWidth-4*panelSpacing, false)
+					d.showCodeDiff(c, &d.historyFileDiff, width-historyFileListWidth-sidebarWidthFor(width)-4*panelSpacing, false)
 				})
 				return
 			}

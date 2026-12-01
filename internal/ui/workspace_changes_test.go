@@ -63,14 +63,16 @@ func TestSelectAllChangesIncludesCollapsedGroups(t *testing.T) {
 	}
 	tt := native.NewTester(d.view, 960, 680)
 	selectBefore, selectOK := tt.Find(d.text("batch.selectAll"))
-	clearBefore, clearOK := tt.Find(d.text("batch.clear"))
-	if !selectOK || !clearOK {
-		t.Fatal("selection buttons must be present before selecting files")
+	moreBefore, moreOK := tt.Find("更多")
+	stageButton, stageOK := tt.Find(d.text("batch.stage"))
+	if !selectOK || !moreOK || !stageOK || selectBefore.Y != stageButton.Y || stageButton.Y != moreBefore.Y ||
+		selectBefore.H != stageButton.H || stageButton.H != moreBefore.H || moreBefore.W < 64 {
+		t.Fatalf("batch actions should occupy one aligned row: %v %v %v (%t %t %t)", selectBefore, stageButton, moreBefore, selectOK, stageOK, moreOK)
 	}
-	stageAll, stageAllOK := tt.Find(d.text("stage.all"))
-	stageSelected, stageSelectedOK := tt.Find(d.text("batch.stage"))
-	if !stageAllOK || !stageSelectedOK || stageAll.Y != stageSelected.Y {
-		t.Fatal("stage all and stage selected must share a row")
+	for _, key := range []string{"batch.clear", "batch.unstage", "stage.all"} {
+		if tt.HasText(d.text(key)) {
+			t.Fatalf("secondary action is visible with the menu closed: %s", key)
+		}
 	}
 	saveLayoutPreview(t, tt, "staging-controls-unselected.png")
 	if err := tt.Click("全选"); err != nil {
@@ -83,11 +85,15 @@ func TestSelectAllChangesIncludesCollapsedGroups(t *testing.T) {
 	if bounds, ok := tt.Find(d.text("batch.selectAll")); !ok || bounds != selectBefore {
 		t.Fatalf("select all moved: %v -> %v", selectBefore, bounds)
 	}
-	if bounds, ok := tt.Find(d.text("batch.clear")); !ok || bounds != clearBefore {
-		t.Fatalf("clear selection moved: %v -> %v", clearBefore, bounds)
+	if bounds, ok := tt.Find("更多"); !ok || bounds != moreBefore {
+		t.Fatalf("more menu moved: %v -> %v", moreBefore, bounds)
 	}
 	saveLayoutPreview(t, tt, "staging-controls-selected.png")
-	if err := tt.Click(d.text("batch.clear")); err != nil {
+	if err := tt.Click("更多"); err != nil {
+		t.Fatal(err)
+	}
+	saveLayoutPreview(t, tt, "staging-more-menu.png")
+	if err := tt.ChooseMenuItem(d.text("batch.clear")); err != nil {
 		t.Fatal(err)
 	}
 	if len(d.tools.batch) != 0 {

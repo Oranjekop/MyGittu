@@ -443,7 +443,7 @@ func TestWorkspaceKeepsControlsWithLimitedPreview(t *testing.T) {
 	d.changes = []git.FileStatus{{Path: "huge.txt", Index: git.Clean, Worktree: git.Modified, State: git.Modified}}
 	d.applyComparison("huge.txt", app.Comparison{Limited: true})
 	tt := native.NewTester(d.view, 960, 680)
-	for _, label := range []string{"全部暂存", "恢复文件", d.text("diff.previewLimited")} {
+	for _, label := range []string{"暂存所选", "恢复文件", d.text("diff.previewLimited")} {
 		if !tt.HasText(label) {
 			t.Errorf("missing %q with an oversized preview", label)
 		}
@@ -501,21 +501,23 @@ func TestWorkspaceAtNarrow150Percent(t *testing.T) {
 	if d.comparison.Layout != editor.DiffUnified || tt.Image().Bounds().Dx() != 1440 {
 		t.Fatalf("narrow DPI layout not applied: layout=%v size=%v", d.comparison.Layout, tt.Image().Bounds())
 	}
-	for _, label := range []string{"已选 2 项", "暂存所选", "取消暂存所选", "全选", "取消全选"} {
+	for _, label := range []string{"已选 2 项", "暂存所选", "全选", "更多"} {
 		bounds, ok := tt.Find(label)
 		if !ok || bounds.X < 0 || bounds.X+bounds.W > 960 || bounds.Y+bounds.H > 680 {
 			t.Fatalf("not fully visible at 150%%: %s %v", label, bounds)
 		}
 	}
 	stage, _ := tt.Find("暂存所选")
-	unstage, _ := tt.Find("取消暂存所选")
+	more, _ := tt.Find("更多")
 	selectButton, _ := tt.Find("全选")
-	clearButton, _ := tt.Find("取消全选")
-	if stage.Y != unstage.Y || selectButton.Y != clearButton.Y {
+	if stage.Y != more.Y || selectButton.Y != more.Y {
 		t.Fatal("selection and staging button pairs should align at the tested width")
 	}
 	saveLayoutPreview(t, tt, "workspace-960-150.png")
-	if err := tt.Click("取消全选"); err != nil {
+	if err := tt.Click("更多"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("取消全选"); err != nil {
 		t.Fatal(err)
 	}
 	if len(d.tools.batch) != 0 {
@@ -529,6 +531,9 @@ func TestWorkspaceAtNarrow150Percent(t *testing.T) {
 	}
 	tt.SetSize(1280, 800)
 	tt.SetScale(1)
+	if bounds, ok := tt.Find("文件"); !ok || bounds.W != sidebarWidthFor(1280) || !tt.HasText("储藏与标签") {
+		t.Fatalf("wide workspace should show the labeled navigation: %v", bounds)
+	}
 	if d.comparison.Layout != editor.DiffSplit {
 		t.Fatal("wider workspace should show side-by-side diff")
 	}
@@ -624,6 +629,25 @@ func TestWorkspaceRepositoryDropdown(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("overflow-11") {
 		t.Fatal("the overflowing recent repository list cannot scroll to the last row")
+	}
+}
+
+func TestPatchOpensFromRepositoryMenu(t *testing.T) {
+	d := New(nil, "", "")
+	d.selected = "demo"
+	d.repos = []repository.Info{{ID: "demo", Root: "work/MyGittu"}}
+	tt := native.NewTester(d.view, 1280, 800)
+	if tt.HasText(d.text("advanced.patch")) {
+		t.Fatal("patch is still a permanent workspace action")
+	}
+	if err := tt.Click("MyGittu"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("导入或导出补丁…"); err != nil {
+		t.Fatal(err)
+	}
+	if !d.advanced.open || d.advanced.mode != "patch" || !tt.HasText(d.text("advanced.export")) {
+		t.Fatal("repository menu did not open patch tools")
 	}
 }
 
@@ -1081,8 +1105,8 @@ func TestShellActionWindowsAt150Percent(t *testing.T) {
 	for _, tc := range []struct{ action, control string }{
 		{"commit", "提交（1）"},
 		{"log", "搜索"},
-		{"diff", "全部暂存"},
-		{"file-diff", "全部暂存"},
+		{"diff", "暂存所选"},
+		{"file-diff", "暂存所选"},
 		{"switch", "切换"},
 		{"stash", "储藏变更"},
 		{"clone", "开始克隆"},

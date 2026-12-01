@@ -598,7 +598,7 @@ func (d *Desktop) workspace(c *native.Context, t *native.Theme) {
 	width, _ := c.Size()
 	available := width - 2*panelSpacing
 	if d.action == "" {
-		available -= sidebarWidth + panelSpacing
+		available -= sidebarWidthFor(width) + panelSpacing
 	}
 	fileWidth := filePaneWidth(available, d.filePane)
 	canCommit := d.stagedCount > 0 && !slices.ContainsFunc(files, func(file git.FileStatus) bool { return file.State == git.Conflicted })
@@ -607,9 +607,7 @@ func (d *Desktop) workspace(c *native.Context, t *native.Theme) {
 			if len(files) > 0 {
 				d.showStagingActions(c, files)
 			}
-			if d.action == "" && d.selected != "" && IconButton(c, d.text("advanced.patch"), "diff", false).Disabled(d.busy).Clicked() {
-				d.advancedAction("patch", app.Commit{})
-			}
+
 			if d.snapshot.CherryPicking {
 				d.cherryControls(c, files)
 			}
@@ -845,7 +843,15 @@ func (d *Desktop) windowContent(c *native.Context, t *native.Theme) {
 			d.settingsToolbarButton(c)
 		})
 		native.Row(c).Grow(1).FillWidth().Gap(panelSpacing).Children(func() {
-			native.Column(c).Width(sidebarWidth).FillHeight().Gap(detailSpacing).Children(func() {
+			width, _ := c.Size()
+			navWidth := sidebarWidthFor(width)
+			sidebarButton := func(label, icon string, active bool) native.Element {
+				if navWidth == sidebarWidth {
+					return IconButton(c, "", icon, active).Label(label).Tooltip(label).FillWidth()
+				}
+				return IconButton(c, label, icon, active).FillWidth().Justify(native.Start)
+			}
+			native.Column(c).Width(navWidth).FillHeight().Gap(detailSpacing).Children(func() {
 				for _, item := range []struct {
 					page        int
 					label, icon string
@@ -858,16 +864,16 @@ func (d *Desktop) windowContent(c *native.Context, t *native.Theme) {
 				} {
 					label := d.text(item.label)
 					active := d.page == item.page || item.page == 0 && d.page == 2
-					if IconButton(c, "", item.icon, active).Label(label).Tooltip(label).FillWidth().Disabled(d.busy).Clicked() {
+					if sidebarButton(label, item.icon, active).Disabled(d.busy).Clicked() {
 						d.page = item.page
 						d.refresh()
 					}
 				}
 				native.Box(c).Grow(1)
-				if IconButton(c, "", "open", false).Label(d.text("repo.open")).Tooltip(d.text("repo.open")).FillWidth().Disabled(d.busy).Clicked() {
+				if sidebarButton(d.text("repo.open"), "open", false).Disabled(d.busy).Clicked() {
 					d.chooseRepository()
 				}
-				if IconButton(c, "", "clone", d.cloneOpen).Label(d.text("clone.run")).Tooltip(d.text("clone.run")).FillWidth().Disabled(d.busy).Clicked() {
+				if sidebarButton(d.copy("克隆", "Clone"), "clone", d.cloneOpen).Label(d.text("clone.run")).Tooltip(d.text("clone.run")).Disabled(d.busy).Clicked() {
 					d.cloneOpen = true
 					d.err = ""
 				}

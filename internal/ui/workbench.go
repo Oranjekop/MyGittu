@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo"
 	native "github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"mygittu/internal/app"
@@ -73,6 +74,22 @@ func (d *Desktop) stagingSelection(files []git.FileStatus) (stage, unstage []str
 	}
 	return stage, unstage, count
 }
+
+var stagingMenuIcons = func() map[string]*mygo.MenuIcon {
+	result := make(map[string]*mygo.MenuIcon, 3)
+	for _, name := range []string{"clear", "unstage", "stage"} {
+		icon, err := mygo.NewMenuIconSVG(icons[name], true)
+		if err != nil {
+			panic(err)
+		}
+		result[name] = icon
+	}
+	return result
+}()
+
+// MyGo renders popover menu icons in a 16 DIP square.
+const stagingIconSize = 16
+
 func (d *Desktop) showStagingActions(c *native.Context, files []git.FileStatus) {
 	stage, unstage, count := d.stagingSelection(files)
 	canStageAll := slices.ContainsFunc(files, func(file git.FileStatus) bool {
@@ -83,31 +100,43 @@ func (d *Desktop) showStagingActions(c *native.Context, files []git.FileStatus) 
 			native.Textf(c, d.text("changes"), len(files)).Bold().Grow(1)
 			native.Textf(c, d.text("batch.count"), count).SingleLine().TextColor(c.Theme().TextMuted)
 		})
+		button := func(label, icon string) native.Element {
+			return native.Button(c, "").Label(label).Tooltip(label).MinWidth(0).
+				Height(controlHeight(c)).Padding(0, 5).Gap(detailSpacing).Center().Children(func() {
+				if icon != "down" {
+					native.Icon(c, icons[icon]).Size(stagingIconSize, stagingIconSize).Shrink(0)
+				}
+				native.Text(c, label).MinWidth(0).SingleLine().Ellipsis("…")
+				if icon == "down" {
+					native.Icon(c, icons[icon]).Size(stagingIconSize, stagingIconSize).Shrink(0)
+				}
+			})
+		}
 		native.Row(c).FillWidth().Gap(detailSpacing).AlignItems(native.Center).Children(func() {
-			if native.Button(c, d.text("batch.selectAll")).Disabled(d.busy || count == len(files)).Clicked() {
+			if button(d.text("batch.selectAll"), "select-all").Disabled(d.busy || count == len(files)).Clicked() {
 				d.tools.batch = make(map[string]bool, len(files))
 				for _, file := range files {
 					d.tools.batch[file.Path] = true
 				}
 			}
-			if native.Button(c, d.text("batch.clear")).Disabled(d.busy || count == 0).Clicked() {
-				clear(d.tools.batch)
-			}
-		})
-		native.Row(c).Gap(detailSpacing).Wrap().Children(func() {
-			if IconButton(c, d.text("stage.all"), "stage", false).Gap(3).Padding(0, 5).Disabled(d.busy || !canStageAll).Clicked() {
-				var paths []string
-				for _, file := range files {
-					paths = stagingPaths(paths, file, true)
-				}
-				d.mutate("git.stage", ipc.Params{Paths: paths})
-			}
-			if IconButton(c, d.text("batch.stage"), "stage", false).Gap(3).Padding(0, 5).Disabled(d.busy || count == 0 || len(stage) == 0).Clicked() {
+			if button(d.text("batch.stage"), "stage").Disabled(d.busy || count == 0 || len(stage) == 0).Clicked() {
 				d.mutate("git.stage", ipc.Params{Paths: stage})
 			}
-			if IconButton(c, d.text("batch.unstage"), "unstage", false).Gap(3).Padding(0, 5).Disabled(d.busy || count == 0 || len(unstage) == 0).Clicked() {
-				d.mutate("git.unstage", ipc.Params{Paths: unstage})
-			}
+			button(d.copy("更多", "More"), "down").MinWidth(64).Shrink(0).PopoverMenuButton(func(menu *native.Menu) {
+				if menu.Item(d.text("batch.clear")).Icon(stagingMenuIcons["clear"]).Disabled(d.busy || count == 0).Chosen() {
+					clear(d.tools.batch)
+				}
+				if menu.Item(d.text("batch.unstage")).Icon(stagingMenuIcons["unstage"]).Disabled(d.busy || len(unstage) == 0).Chosen() {
+					d.mutate("git.unstage", ipc.Params{Paths: unstage})
+				}
+				if menu.Item(d.text("stage.all")).Icon(stagingMenuIcons["stage"]).Disabled(d.busy || !canStageAll).Chosen() {
+					var paths []string
+					for _, file := range files {
+						paths = stagingPaths(paths, file, true)
+					}
+					d.mutate("git.stage", ipc.Params{Paths: paths})
+				}
+			}).Disabled(d.busy)
 		})
 	})
 }

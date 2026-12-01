@@ -10,6 +10,13 @@ const (
 	sidebarWidth   = 36
 )
 
+func sidebarWidthFor(windowWidth float32) float32 {
+	if windowWidth < 1180 {
+		return sidebarWidth
+	}
+	return 160
+}
+
 func ApplyTheme(c *native.Context, fontSize float32) *native.Theme {
 	t := *c.Theme()
 	t.Font = appFontFamily()

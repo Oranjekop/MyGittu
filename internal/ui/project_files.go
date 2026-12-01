@@ -92,7 +92,7 @@ func (d *Desktop) selectedProjectPath() string {
 
 func (d *Desktop) showProjectFiles(c *native.Context, t *native.Theme) {
 	width, _ := c.Size()
-	available := width - 3*panelSpacing - sidebarWidth
+	available := width - 3*panelSpacing - sidebarWidthFor(width)
 	fileWidth := filePaneWidth(available, d.projectPane)
 	files := func() {
 		native.Column(c).Fill().Padding(panelSpacing).Gap(controlSpacing).Background(t.Background).Radius(8).Children(func() {

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	native "github.com/egoist/mygo/ui"
+	"mygittu/internal/app"
 	"mygittu/internal/ipc"
 	"mygittu/internal/repository"
 )
@@ -45,6 +46,12 @@ func (d *Desktop) repositoryMenu(c *native.Context) {
 		}
 		if menu.Item(d.text("repo.open") + "…").Chosen() {
 			d.chooseRepository()
+		}
+		if d.selected != "" {
+			menu.Separator()
+			if menu.Item(d.copy("导入或导出补丁…", "Import or export patch…")).Chosen() {
+				d.advancedAction("patch", app.Commit{})
+			}
 		}
 	}, native.PopoverMenuButtonOptions{
 		Item: func(item native.Element) {

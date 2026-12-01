@@ -47,7 +47,7 @@ func (d *Desktop) settingsDialog(c *native.Context) {
 		{d.text("update.title"), "download"},
 	}
 	native.Modal(c, &d.settingsOpen, func() {
-		native.Column(c).Width(dialogWidth).MaxWidth(dialogWidth).Gap(14).Children(func() {
+		native.Column(c).Width(dialogWidth).MaxWidth(dialogWidth).Gap(panelSpacing).Children(func() {
 			native.Row(c).FillWidth().Gap(controlSpacing).AlignItems(native.Center).Children(func() {
 				native.Text(c, d.text("nav.settings")).FontSize(18).Bold().Grow(1)
 				sourceLabel := d.copy("打开开源仓库", "Open source repository")
@@ -58,10 +58,10 @@ func (d *Desktop) settingsDialog(c *native.Context) {
 					d.settingsOpen = false
 				}
 			})
-			native.Box(c).FillWidth().Height(1).Background(t.Border)
-			native.Row(c).Height(bodyHeight).FillWidth().Gap(18).Children(func() {
-				native.Column(c).Width(max(140, t.FontSize*10)).FillHeight().Padding(6).
-					Gap(3).Background(t.Surface).Radius(6).Children(func() {
+			native.Divider(c)
+			native.Row(c).Height(bodyHeight).FillWidth().Gap(2 * panelSpacing).Children(func() {
+				native.Column(c).Width(max(140, t.FontSize*10)).FillHeight().Padding(detailSpacing).
+					Gap(detailSpacing).Background(t.Surface).Radius(8).Children(func() {
 					for i, tab := range tabs {
 						if IconButton(c, tab.label, tab.icon, d.settingsTab == i).FillWidth().Justify(native.Start).
 							Border(0, t.Border).Clicked() && d.settingsTab != i {
@@ -76,7 +76,7 @@ func (d *Desktop) settingsDialog(c *native.Context) {
 						}
 					}
 				})
-				native.Column(c).Grow(1).MinWidth(0).FillHeight().Gap(12).Children(func() {
+				native.Column(c).Grow(1).MinWidth(0).FillHeight().Padding(detailSpacing, 0, 0).Gap(panelSpacing).Children(func() {
 					native.Text(c, tabs[d.settingsTab].label).FontSize(max(16, t.FontSize)).Bold()
 					if d.err != "" {
 						native.Text(c, d.err).FillWidth().TextColor(t.Danger)
@@ -86,7 +86,7 @@ func (d *Desktop) settingsDialog(c *native.Context) {
 						return
 					}
 					scrollAtPanelEdge(native.Scroll(c.Key(d.settingsTab))).Grow(1).MinHeight(0).Children(func() {
-						native.Column(c).FillWidth().Gap(12).Children(func() {
+						native.Column(c).FillWidth().Gap(panelSpacing).Children(func() {
 							switch d.settingsTab {
 							case settingsAppearance:
 								d.appearanceSettings(c)
@@ -111,7 +111,7 @@ func (d *Desktop) settingsDialog(c *native.Context) {
 func (d *Desktop) updateSettings(c *native.Context) {
 	t := c.Theme()
 	native.Row(c).FillWidth().Gap(panelSpacing).AlignItems(native.Center).Wrap().Children(func() {
-		native.Text(c, d.copy("当前版本", "Current version")+"  "+buildinfo.Version).TextColor(t.TextMuted)
+		native.Text(c, d.copy("当前版本", "Current version")+"  "+buildinfo.Version).Grow(1).TextColor(t.TextMuted)
 		if IconButton(c, d.text("update.check"), "refresh", false).Disabled(d.updateChecking).Clicked() {
 			d.checkUpdate(true)
 		}
@@ -129,7 +129,7 @@ func (d *Desktop) updateSettings(c *native.Context) {
 		}
 	}
 	if d.updateError != "" {
-		native.Text(c, d.updateError)
+		native.Text(c, d.updateError).FillWidth().TextColor(t.Danger)
 	}
 	if d.updateInstalling {
 		if d.updateTotal > 0 {
@@ -151,12 +151,12 @@ func (d *Desktop) identitySettings(c *native.Context) {
 	if scopeControl.Changed() && !d.busy && d.selected != "" && d.Client != nil {
 		d.loadIdentity()
 	}
-	native.Row(c).Gap(panelSpacing).Children(func() {
-		native.Column(c).Grow(1).Gap(controlSpacing).Children(func() {
+	native.Row(c).FillWidth().Gap(panelSpacing).Children(func() {
+		native.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(detailSpacing).Children(func() {
 			native.Text(c, d.text("identity.name"))
 			native.TextInput(c, &d.identity.Name).FillWidth().Disabled(d.busy)
 		})
-		native.Column(c).Grow(1).Gap(controlSpacing).Children(func() {
+		native.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(detailSpacing).Children(func() {
 			native.Text(c, d.text("identity.email"))
 			native.TextInput(c, &d.identity.Email).FillWidth().Disabled(d.busy)
 		})
@@ -175,7 +175,58 @@ func supportsHideOnClose() bool {
 	return runtime.GOOS == "windows" || runtime.GOOS == "darwin"
 }
 
+func settingRow(c *native.Context, label string, controls func()) {
+	width, _ := c.Size()
+	if width < 720 {
+		native.Column(c).FillWidth().Gap(detailSpacing).Children(func() {
+			native.Text(c, label)
+			native.Row(c).FillWidth().Children(controls)
+		})
+		return
+	}
+	native.Row(c).FillWidth().MinHeight(controlHeight(c)).AlignItems(native.Center).Gap(panelSpacing).Children(func() {
+		native.Text(c, label).Width(max(88, c.Theme().FontSize*6))
+		native.Row(c).Grow(1).MinWidth(0).AlignItems(native.Center).Children(controls)
+	})
+}
+
 func (d *Desktop) appearanceSettings(c *native.Context) {
+	settingRow(c, d.text("settings.language"), func() {
+		oldLanguage := d.languageIndex
+		native.Segmented(c, &d.languageIndex, "简体中文", "English").Disabled(d.busy)
+		if oldLanguage != d.languageIndex {
+			v := d.prefs
+			v.Language = "zh-CN"
+			if d.languageIndex == 1 {
+				v.Language = "en"
+			}
+			d.savePrefs(v)
+		}
+	})
+	settingRow(c, d.text("settings.theme"), func() {
+		oldTheme := d.themeIndex
+		native.Segmented(c, &d.themeIndex, d.text("theme.system"), d.text("theme.light"), d.text("theme.dark")).Disabled(d.busy)
+		if oldTheme != d.themeIndex {
+			v := d.prefs
+			v.Theme = []string{"system", "light", "dark"}[d.themeIndex]
+			d.savePrefs(v)
+		}
+	})
+	settingRow(c, d.copy("字体大小", "Font size"), func() {
+		native.Row(c).Gap(controlSpacing).AlignItems(native.Center).Children(func() {
+			size := d.prefs.TextSize()
+			if IconButton(c, "", "minus", false).Tooltip(d.copy("缩小字号", "Decrease font size")).Label(d.copy("缩小字号", "Decrease font size")).Disabled(d.busy || size <= 11).Clicked() {
+				d.changeFontSize(max(11, size-1))
+			}
+			native.Textf(c, "%g", size).Width(32)
+			if IconButton(c, "", "plus", false).Tooltip(d.copy("增大字号", "Increase font size")).Label(d.copy("增大字号", "Increase font size")).Disabled(d.busy || size >= 18).Clicked() {
+				d.changeFontSize(min(18, size+1))
+			}
+			if IconButton(c, d.copy("恢复默认", "Reset"), "undo", false).Disabled(d.busy || size == (settings.Values{}).TextSize()).Clicked() {
+				d.changeFontSize(0)
+			}
+		})
+	})
 	if supportsHideOnClose() {
 		native.Row(c).FillWidth().Gap(controlSpacing).AlignItems(native.Center).Wrap().Children(func() {
 			hide := d.prefs.MinimizeOnClose
@@ -191,40 +242,6 @@ func (d *Desktop) appearanceSettings(c *native.Context) {
 			}
 		})
 	}
-	native.Text(c, d.text("settings.language"))
-	oldLanguage := d.languageIndex
-	native.Segmented(c, &d.languageIndex, "简体中文", "English").Disabled(d.busy)
-	if oldLanguage != d.languageIndex {
-		v := d.prefs
-		v.Language = "zh-CN"
-		if d.languageIndex == 1 {
-			v.Language = "en"
-		}
-		d.savePrefs(v)
-	}
-	native.Text(c, d.text("settings.theme"))
-	oldTheme := d.themeIndex
-	native.Segmented(c, &d.themeIndex, d.text("theme.system"), d.text("theme.light"), d.text("theme.dark")).Disabled(d.busy)
-	if oldTheme != d.themeIndex {
-		v := d.prefs
-		v.Theme = []string{"system", "light", "dark"}[d.themeIndex]
-		d.savePrefs(v)
-	}
-	native.Text(c, d.copy("字体大小", "Font size")).Bold()
-	native.Row(c).Gap(controlSpacing).AlignItems(native.Center).Children(func() {
-		size := d.prefs.TextSize()
-		if IconButton(c, "", "minus", false).Tooltip(d.copy("缩小字号", "Decrease font size")).Label(d.copy("缩小字号", "Decrease font size")).Disabled(d.busy || size <= 11).Clicked() {
-			d.changeFontSize(max(11, size-1))
-		}
-		native.Textf(c, "%g", size).Width(32)
-		if IconButton(c, "", "plus", false).Tooltip(d.copy("增大字号", "Increase font size")).Label(d.copy("增大字号", "Increase font size")).Disabled(d.busy || size >= 18).Clicked() {
-			d.changeFontSize(min(18, size+1))
-		}
-		if IconButton(c, d.copy("恢复默认", "Reset"), "undo", false).Disabled(d.busy || size == (settings.Values{}).TextSize()).Clicked() {
-			d.changeFontSize(0)
-		}
-	})
-
 }
 
 func (d *Desktop) changeFontSize(size float32) {
