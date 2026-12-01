@@ -846,10 +846,20 @@ func (d *Desktop) windowContent(c *native.Context, t *native.Theme) {
 			width, _ := c.Size()
 			navWidth := sidebarWidthFor(width)
 			sidebarButton := func(label, icon string, active bool) native.Element {
+				var button native.Element
 				if navWidth == sidebarWidth {
-					return IconButton(c, "", icon, active).Label(label).Tooltip(label).FillWidth()
+					button = IconButton(c, "", icon, active).Label(label).Tooltip(label)
+				} else {
+					button = IconButton(c, label, icon, active).Justify(native.Start)
 				}
-				return IconButton(c, label, icon, active).FillWidth().Justify(native.Start)
+				button.FillWidth().Disabled(d.busy)
+				if active {
+					return button.Border(1, t.Accent)
+				}
+				if button.Hovered() {
+					return button.Border(1, t.Border)
+				}
+				return button.Border(1, native.Color{})
 			}
 			native.Column(c).Width(navWidth).FillHeight().Gap(detailSpacing).Children(func() {
 				for _, item := range []struct {
@@ -864,16 +874,16 @@ func (d *Desktop) windowContent(c *native.Context, t *native.Theme) {
 				} {
 					label := d.text(item.label)
 					active := d.page == item.page || item.page == 0 && d.page == 2
-					if sidebarButton(label, item.icon, active).Disabled(d.busy).Clicked() {
+					if sidebarButton(label, item.icon, active).Clicked() {
 						d.page = item.page
 						d.refresh()
 					}
 				}
 				native.Box(c).Grow(1)
-				if sidebarButton(d.text("repo.open"), "open", false).Disabled(d.busy).Clicked() {
+				if sidebarButton(d.text("repo.open"), "open", false).Clicked() {
 					d.chooseRepository()
 				}
-				if sidebarButton(d.copy("克隆", "Clone"), "clone", d.cloneOpen).Label(d.text("clone.run")).Tooltip(d.text("clone.run")).Disabled(d.busy).Clicked() {
+				if sidebarButton(d.copy("克隆", "Clone"), "clone", d.cloneOpen).Label(d.text("clone.run")).Tooltip(d.text("clone.run")).Clicked() {
 					d.cloneOpen = true
 					d.err = ""
 				}
