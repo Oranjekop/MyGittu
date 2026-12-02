@@ -12,6 +12,7 @@ import (
 	native "github.com/egoist/mygo/ui"
 	"mygittu/internal/app"
 	"mygittu/internal/brand"
+	"mygittu/internal/i18n"
 	"mygittu/internal/ui"
 )
 
@@ -124,5 +125,19 @@ func saveRemoteFrame(t *testing.T, path string, img image.Image) {
 	defer f.Close()
 	if err := png.Encode(f, img); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDivergedPullWindowShowsForcePull(t *testing.T) {
+	for _, tc := range []struct{ language, label string }{{"zh-CN", "强制拉取"}, {"en", "Force Pull"}} {
+		t.Run(tc.language, func(t *testing.T) {
+			d := &remoteWindow{action: "pull", lang: tc.language, fontSize: 16, finished: true, diverged: true,
+				status: i18n.Text(tc.language, "remote.pull.diverged"), err: "not possible to fast-forward"}
+			tester := native.NewTester(d.view, 360, 220)
+			button, ok := tester.Find(tc.label)
+			if !ok || button.Y+button.H > 220 || button.X+button.W > 360 {
+				t.Fatalf("force pull button is missing or clipped: %v", button)
+			}
+		})
 	}
 }

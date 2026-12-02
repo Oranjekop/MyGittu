@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo"
 	native "github.com/egoist/mygo/ui"
 	"mygittu/internal/app"
+	"mygittu/internal/i18n"
 	"mygittu/internal/ipc"
 	"mygittu/internal/repository"
 	"mygittu/internal/settings"
@@ -27,7 +28,8 @@ type remoteWindow struct {
 	lang                       string
 	frame                      int
 	finished                   bool
-	upToDate                   bool
+	upToDate, diverged         bool
+	ctx                        context.Context
 	captionStyled, captionDark bool
 }
 
@@ -36,7 +38,8 @@ func runRemote(client *ipc.Client, path, action string) error {
 		return fmt.Errorf("invalid remote action")
 	}
 	d := &remoteWindow{client: client, path: path, action: action, lang: "zh-CN", fontSize: 12.5}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithCancel(context.Background())
+	d.ctx = ctx
 	defer cancel()
 	mygo.App.WhenReady(func() {
 		d.win = ui.NewRememberedWindow(d.windowOptions())
@@ -51,12 +54,7 @@ func runRemote(client *ipc.Client, path, action string) error {
 		if d.hidesTaskbar() {
 			d.win.Show()
 		}
-		animationCtx, stopAnimation := context.WithCancel(ctx)
-		go d.animate(animationCtx)
-		go func() {
-			defer stopAnimation()
-			d.execute(ctx)
-		}()
+		go d.execute(action)
 	})
 	return mygo.App.Run()
 }
@@ -135,6 +133,20 @@ func (d *remoteWindow) cardContent(c *native.Context, t *native.Theme) {
 	}
 	native.Column(c).Fill().Padding(36, 18, 18, 18).Gap(12).Background(t.Background).Children(func() {
 		native.Text(c, d.status).FontSize(17 + t.FontSize - 12.5).Bold().TextColor(t.Danger)
+		if d.diverged {
+			native.Text(c, i18n.Text(d.lang, "remote.force-pull.confirm")).FillWidth()
+			native.Row(c).Gap(8).Children(func() {
+				if ui.IconButton(c, i18n.Text(d.lang, "close"), "close", false).Clicked() {
+					d.win.Close()
+				}
+				if ui.IconButton(c, i18n.Text(d.lang, "remote.force-pull"), "pull", true).Clicked() {
+					d.finished, d.diverged, d.err, d.frame = false, false, "", 0
+					d.status = d.runningStatus()
+					go d.execute("force-pull")
+				}
+			})
+			return
+		}
 		native.Scroll(c).Grow(1).FillWidth().Background(t.Surface).Radius(8).Children(func() {
 			native.Text(c, d.err).FillWidth().Padding(10)
 		})
@@ -176,7 +188,10 @@ func (d *remoteWindow) animate(ctx context.Context) {
 	}
 }
 
-func (d *remoteWindow) execute(ctx context.Context) {
+func (d *remoteWindow) execute(action string) {
+	ctx, cancel := context.WithTimeout(d.ctx, 2*time.Minute)
+	defer cancel()
+	go d.animate(ctx)
 	var prefs settings.Values
 	_ = d.client.Call(ctx, "settings.get", ipc.Params{}, &prefs)
 	d.win.Update(func() {
@@ -192,12 +207,27 @@ func (d *remoteWindow) execute(ctx context.Context) {
 		return
 	}
 	var result app.RemoteResult
-	if err := d.client.Call(ctx, "git.remote", ipc.Params{RepoID: repo.ID, Action: d.action}, &result); err != nil {
+	if err := d.client.Call(ctx, "git.remote", ipc.Params{RepoID: repo.ID, Action: action}, &result); err != nil {
+		if action == "pull" && app.PullDiverged(err) {
+			d.win.Update(func() {
+				d.finished, d.diverged = true, true
+				d.status = i18n.Text(d.lang, "remote.pull.diverged")
+				d.err = err.Error()
+			})
+			return
+		}
 		d.fail(err)
 		return
 	}
 	d.win.Update(func() {
 		d.complete(result)
+		if action == "force-pull" {
+			key := "remote.force-pull.done"
+			if result.UpToDate {
+				key = "remote.force-pull.unchanged"
+			}
+			d.status = i18n.Text(d.lang, key)
+		}
 	})
 	duration := 900 * time.Millisecond
 	if result.NothingToPush || result.UpToDate {

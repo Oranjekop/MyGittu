@@ -3,7 +3,6 @@ package ui
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	native "github.com/egoist/mygo/ui"
 	"mygittu/internal/app"
@@ -43,7 +42,7 @@ func (d *Desktop) remoteAction(action string) {
 			if err != nil {
 				switch {
 				case retry:
-				case action == "pull" && pullDiverged(err):
+				case action == "pull" && app.PullDiverged(err):
 					d.err = diverged
 					d.remoteDiverged = true
 				default:
@@ -82,11 +81,6 @@ func (d *Desktop) compareUpstream() {
 	})
 }
 
-func pullDiverged(err error) bool {
-	message := strings.ToLower(err.Error())
-	return strings.Contains(message, "not possible to fast-forward") || strings.Contains(message, "无法快进")
-}
-
 func (d *Desktop) recordCommitPush(id string, err error) {
 	if err != nil {
 		d.pushRetryRepo = id
@@ -105,5 +99,22 @@ func (d *Desktop) showCommitPushFailure(c *native.Context) {
 		if IconButton(c, d.text("remote.push.retry"), "push", false).Disabled(d.busy).Clicked() {
 			d.remoteAction("push")
 		}
+	})
+}
+
+func (d *Desktop) showForcePull(c *native.Context) {
+	native.Modal(c, &d.forcePullOpen, func() {
+		native.Column(c).Width(420).Gap(panelSpacing).Children(func() {
+			native.Text(c, d.text("remote.force-pull.confirm")).FillWidth()
+			native.Row(c).Gap(controlSpacing).Children(func() {
+				if IconButton(c, d.text("close"), "close", false).Clicked() {
+					d.forcePullOpen = false
+				}
+				if IconButton(c, d.text("remote.force-pull"), "pull", true).Disabled(d.busy || d.selected == "").Clicked() {
+					d.forcePullOpen = false
+					d.remoteAction("force-pull")
+				}
+			})
+		})
 	})
 }

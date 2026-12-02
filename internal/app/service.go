@@ -369,6 +369,8 @@ func (s *Service) RemoteWithResult(ctx context.Context, id, action string) (Remo
 		args = []string{"fetch", "--all", "--prune"}
 	case "pull":
 		args = []string{"pull", "--ff-only"}
+	case "force-pull":
+		return s.forcePull(ctx, id)
 	case "push":
 		args = []string{"push", "--porcelain"}
 	default:

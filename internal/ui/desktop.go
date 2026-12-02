@@ -46,7 +46,7 @@ type Desktop struct {
 	files, history                     native.ListState
 	stagedCollapsed, changesCollapsed  bool
 	remoteRunning, remoteNotice        string
-	remoteDiverged                     bool
+	remoteDiverged, forcePullOpen      bool
 	pushRetryRepo, pushFailure         string
 	filePane                           float32
 	filePaneChanged                    bool
@@ -835,6 +835,12 @@ func (d *Desktop) windowContent(c *native.Context, t *native.Theme) {
 					if activityButton(c, label, op.label, false, d.remoteRunning == op.action).Tooltip(d.text(op.label + ".hint")).Disabled(d.busy).Clicked() {
 						d.remoteAction(op.action)
 					}
+					tracking := d.snapshot.Tracking
+					if op.action == "pull" && (d.remoteDiverged || tracking.Compared && tracking.Ahead > 0 && tracking.Behind > 0 || d.remoteRunning == "force-pull") {
+						if activityButton(c, d.text("remote.force-pull"), "pull", false, d.remoteRunning == "force-pull").Disabled(d.busy).Clicked() {
+							d.forcePullOpen = true
+						}
+					}
 				}
 			}
 			if d.refreshButton(c).Disabled(d.busy || (d.selected == "" && d.page != 4)).Clicked() {
@@ -938,4 +944,5 @@ func (d *Desktop) dialogs(c *native.Context) {
 	d.showConflict(c)
 	d.showFileHistory(c)
 	d.showRecovery(c)
+	d.showForcePull(c)
 }
