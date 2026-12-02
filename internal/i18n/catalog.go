@@ -141,6 +141,7 @@ var Catalog = map[string]Message{
 	"remote.force-pull.confirm":   {"将当前分支重置到远程上游的最新提交。本地独有提交会移出当前分支，可通过该分支的 reflog 找回。", "Reset the current branch to its latest remote upstream commit. Local-only commits will leave this branch and can be recovered from the branch reflog."},
 	"remote.force-pull.done":      {"当前分支已与远程上游对齐", "Current branch now matches its remote upstream"},
 	"remote.force-pull.unchanged": {"当前分支已是最新", "Current branch is up to date"},
+	"remote.pull.diverged.title":  {"分支已分叉", "Branches have diverged"},
 	"remote.pull.diverged":        {"当前分支与上游已分叉，无法快进。", "The current branch and its upstream have diverged and cannot fast-forward."},
 	"remote.push.retry":           {"重试推送", "Retry push"},
 	"commit.actions":              {"提交选项", "Commit options"},

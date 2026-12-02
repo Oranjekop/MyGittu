@@ -131,11 +131,11 @@ func saveRemoteFrame(t *testing.T, path string, img image.Image) {
 func TestDivergedPullWindowShowsForcePull(t *testing.T) {
 	for _, tc := range []struct{ language, label string }{{"zh-CN", "强制拉取"}, {"en", "Force Pull"}} {
 		t.Run(tc.language, func(t *testing.T) {
-			d := &remoteWindow{action: "pull", lang: tc.language, fontSize: 16, finished: true, diverged: true,
-				status: i18n.Text(tc.language, "remote.pull.diverged"), err: "not possible to fast-forward"}
+			d := &remoteWindow{action: "pull", lang: tc.language, fontSize: 18, finished: true, diverged: true,
+				status: i18n.Text(tc.language, "remote.pull.diverged.title"), err: "not possible to fast-forward"}
 			tester := native.NewTester(d.view, 360, 220)
 			button, ok := tester.Find(tc.label)
-			if !ok || button.Y+button.H > 220 || button.X+button.W > 360 {
+			if !ok || button.W <= 0 || button.H <= 0 || button.Y+button.H > 220 || button.X+button.W > 360 {
 				t.Fatalf("force pull button is missing or clipped: %v", button)
 			}
 		})

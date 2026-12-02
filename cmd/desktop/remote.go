@@ -134,8 +134,10 @@ func (d *remoteWindow) cardContent(c *native.Context, t *native.Theme) {
 	native.Column(c).Fill().Padding(36, 18, 18, 18).Gap(12).Background(t.Background).Children(func() {
 		native.Text(c, d.status).FontSize(17 + t.FontSize - 12.5).Bold().TextColor(t.Danger)
 		if d.diverged {
-			native.Text(c, i18n.Text(d.lang, "remote.force-pull.confirm")).FillWidth()
-			native.Row(c).Gap(8).Children(func() {
+			native.Scroll(c).Grow(1).MinHeight(0).FillWidth().Children(func() {
+				native.Text(c, i18n.Text(d.lang, "remote.force-pull.confirm")).FillWidth()
+			})
+			native.Row(c).Shrink(0).Gap(8).Children(func() {
 				if ui.IconButton(c, i18n.Text(d.lang, "close"), "close", false).Clicked() {
 					d.win.Close()
 				}
@@ -211,7 +213,7 @@ func (d *remoteWindow) execute(action string) {
 		if action == "pull" && app.PullDiverged(err) {
 			d.win.Update(func() {
 				d.finished, d.diverged = true, true
-				d.status = i18n.Text(d.lang, "remote.pull.diverged")
+				d.status = i18n.Text(d.lang, "remote.pull.diverged.title")
 				d.err = err.Error()
 			})
 			return
